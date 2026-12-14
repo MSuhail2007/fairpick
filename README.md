@@ -140,6 +140,9 @@ Runs all **7 tests** across `tests/consensusEngine.test.js` (consensus math, vet
 
 ## 7. Screenshots
 
+### Home Dashboard & Room Entry
+![Home Dashboard](docs/screenshots/dashboard.png)
+
 ### Create Decision Room
 ![Create Decision Room](docs/screenshots/create-room.png)
 
