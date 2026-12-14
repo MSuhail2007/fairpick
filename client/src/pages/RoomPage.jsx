@@ -83,6 +83,25 @@ export default function RoomPage() {
   const allocatedTotal = Object.values(pointsMap).reduce((a, b) => a + b, 0);
   const remaining = budget - allocatedTotal;
 
+  function handleDistributeEvenly() {
+    const options = room.options;
+    const vetoedId = vetoedOptionId;
+    const nonVetoed = options.filter(o => o.optionId !== vetoedId);
+    if (nonVetoed.length === 0) return;
+    const count = nonVetoed.length;
+    const base = Math.floor(budget / count);
+    const remainder = budget % count;
+    const distributes = {};
+    for (let i = 0; i < count; i++) {
+      distributes[nonVetoed[i].optionId] = base + (i < remainder ? 1 : 0);
+    }
+    setPointsMap({ ...pointsMap, ...distributes });
+  }
+
+  function handleResetPoints() {
+    setPointsMap(Object.fromEntries(room.options.map(o => [o.optionId, 0])));
+  }
+
   function handlePointChange(optionId, rawValue) {
     if (vetoedOptionId === optionId) return;
     const nextVal = Math.max(0, Math.min(budget, Number(rawValue) || 0));
@@ -259,6 +278,22 @@ export default function RoomPage() {
             <span className="muted" style={{ fontSize: "0.85rem" }}>
               Hard Veto Used: {vetoedOptionId ? "1 / 1" : "0 / 1"}
             </span>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={handleDistributeEvenly}
+              style={{ marginLeft: 8 }}
+            >
+              Distribute Evenly
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={handleResetPoints}
+              style={{ marginLeft: 8 }}
+            >
+              Reset Points
+            </button>
           </div>
           <div className="budget-meter">
             <div

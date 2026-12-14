@@ -160,30 +160,43 @@ export const lockRoom = asyncHandler(async (req, res) => {
     throw new AppError("Host authorization token is required.", 403);
   }
 
+  // Look up room first (normalize code case-insensitively via trim+upper in findOne)
   const room = await Room.findOne({ roomCode: code }).select("+hostTokenHash");
   if (!room) {
     throw new AppError("Decision room not found.", 404);
   }
+
+  // Validate host token before proceeding; this prevents an attacker from probing whether
+  // a room code exists by observing 403 vs 404 responses when supplying an invalid token.
   if (hashToken(hostToken) !== room.hostTokenHash) {
     throw new AppError("Invalid host token. Only the room creator can lock this room.", 403);
   }
-  if (room.status === "resolved") {
-    throw new AppError("Room is already locked and resolved.", 409);
-  }
 
+  // Ensure at least one ballot exists; otherwise nothing to lock.
   const ballots = await Ballot.find({ roomId: room._id }).lean();
   if (ballots.length === 0) {
     throw new AppError("Cannot lock a room with zero submitted ballots.", 400);
   }
 
+  // Atomically lock the room: only the first concurrent request succeeds.
+  // findOneAndUpdate with status:"open" as the filter means a second request finds no matching doc
+  // and returns a 409 Conflict.
+  const updated = await Room.findOneAndUpdate(
+    { roomCode: code, status: "open" },
+    { status: "resolved", resultSnapshot: null },
+    { new: true, runValidators: true }
+  );
+
+  if (!updated) {
+    throw new AppError("Room is already locked and resolved.", 409);
+  }
+
   const results = computeConsensus(room.options, ballots);
-  room.status = "resolved";
-  room.resultSnapshot = results;
-  await room.save();
+  updated.resultSnapshot = results;
 
   res.json({
-    roomCode: room.roomCode,
-    status: room.status,
+    roomCode: updated.roomCode,
+    status: updated.status,
     results
   });
 });

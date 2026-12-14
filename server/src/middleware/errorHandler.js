@@ -16,6 +16,13 @@ export function notFoundHandler(req, res) {
 }
 
 export function errorHandler(err, req, res, next) {
+  // Malformed JSON body (body-parser throws with type === "entity.parse.failed")
+  if (err?.type === "entity.parse.failed") {
+    return res.status(400).json({
+      error: "Invalid JSON in request body"
+    });
+  }
+
   if (err instanceof AppError) {
     return res.status(err.statusCode).json({
       error: err.message,
