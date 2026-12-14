@@ -84,22 +84,20 @@ export default function RoomPage() {
   const remaining = budget - allocatedTotal;
 
   function handleDistributeEvenly() {
-    const options = room.options;
-    const vetoedId = vetoedOptionId;
-    const nonVetoed = options.filter(o => o.optionId !== vetoedId);
+    const nonVetoed = room.options.filter((o) => o.optionId !== vetoedOptionId);
     if (nonVetoed.length === 0) return;
     const count = nonVetoed.length;
     const base = Math.floor(budget / count);
     const remainder = budget % count;
-    const distributes = {};
+    const next = Object.fromEntries(room.options.map((o) => [o.optionId, 0]));
     for (let i = 0; i < count; i++) {
-      distributes[nonVetoed[i].optionId] = base + (i < remainder ? 1 : 0);
+      next[nonVetoed[i].optionId] = base + (i < remainder ? 1 : 0);
     }
-    setPointsMap({ ...pointsMap, ...distributes });
+    setPointsMap(next);
   }
 
   function handleResetPoints() {
-    setPointsMap(Object.fromEntries(room.options.map(o => [o.optionId, 0])));
+    setPointsMap(Object.fromEntries(room.options.map((o) => [o.optionId, 0])));
   }
 
   function handlePointChange(optionId, rawValue) {
@@ -192,44 +190,57 @@ export default function RoomPage() {
     <div>
       <div className="card">
         <div className="space-between">
-          <div>
+          <div className="row">
             <span className="code-pill">{room.roomCode}</span>
             <span
               className={`badge ${
-                room.status === "resolved" ? "badge-success" : ""
+                room.status === "resolved" ? "badge-success" : "badge-open"
               }`}
-              style={{ marginLeft: 10 }}
             >
+              <span className="status-dot" />
               {room.status === "resolved" ? "Resolved" : "Open for Blind Voting"}
             </span>
           </div>
-          <button className="btn btn-secondary" onClick={copyShareLink}>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={copyShareLink}
+          >
             {copied ? "Link Copied" : "Copy Invite Link"}
           </button>
         </div>
 
-        <h1 style={{ marginTop: 14, marginBottom: 6 }}>{room.title}</h1>
-        <p className="muted" style={{ marginBottom: 0 }}>
-          {room.ballotCount} ballot(s) submitted
-          {room.participants?.length > 0
-            ? ` · Voted: ${room.participants.join(", ")}`
-            : ""}
+        <h1 style={{ marginTop: 16, marginBottom: 6 }}>{room.title}</h1>
+        <p className="muted tabular" style={{ marginBottom: 0, fontSize: "0.9rem" }}>
+          {room.ballotCount} ballot{room.ballotCount === 1 ? "" : "s"} recorded
         </p>
 
+        {room.participants?.length > 0 && (
+          <div className="participant-list">
+            {room.participants.map((name, idx) => (
+              <span key={`${name}-${idx}`} className="participant-chip">
+                <span className="participant-avatar">
+                  {name.trim().charAt(0) || "?"}
+                </span>
+                {name}
+              </span>
+            ))}
+          </div>
+        )}
+
         {hostToken && room.status === "open" && (
-          <div
-            className="space-between"
-            style={{
-              marginTop: 16,
-              paddingTop: 16,
-              borderTop: "1px solid var(--border)"
-            }}
-          >
-            <span className="muted" style={{ fontSize: "0.875rem" }}>
-              Host Controls: lock when everyone has voted.
-            </span>
+          <div className="host-bar space-between">
+            <div>
+              <strong style={{ fontSize: "0.88rem", display: "block" }}>
+                Host Controls
+              </strong>
+              <span className="muted" style={{ fontSize: "0.8rem" }}>
+                Lock the room once everyone has submitted their blind ballot.
+              </span>
+            </div>
             <button
-              className="btn btn-primary"
+              type="button"
+              className="btn btn-primary btn-sm"
               onClick={handleLockRoom}
               disabled={locking || room.ballotCount === 0}
             >
@@ -245,110 +256,135 @@ export default function RoomPage() {
         <ResultsView results={results} budget={budget} />
       ) : hasVoted ? (
         <div className="card">
-          <h2>Ballot Locked In</h2>
+          <span className="badge badge-success" style={{ marginBottom: 12 }}>
+            Ballot Sealed
+          </span>
+          <h2>Your preferences are locked in</h2>
           <p className="muted">
-            Your passion points and veto are recorded privately. Results stay
-            hidden until the host locks the room.
+            Individual point allocations and vetoes stay hidden until the host
+            locks this room so nobody can game the consensus.
           </p>
-          <button
-            className="btn btn-secondary"
-            onClick={handleSwitchVoterForDemo}
-          >
-            Simulate Another Participant (Demo Mode)
-          </button>
+          <div style={{ marginTop: 18 }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handleSwitchVoterForDemo}
+            >
+              Simulate Another Participant (Demo Mode)
+            </button>
+          </div>
         </div>
       ) : (
-        <form className="card" onSubmit={handleSubmitBallot}>
+        <div className="card">
           <h2>Cast Your Blind Ballot</h2>
+          <form onSubmit={handleSubmitBallot}>
+            <div className="field">
+              <label htmlFor="participantName">Your Name</label>
+              <input
+                id="participantName"
+                type="text"
+                placeholder="e.g., Suhail"
+                value={participantName}
+                onChange={(e) => setParticipantName(e.target.value)}
+                required
+              />
+            </div>
 
-          <div className="field">
-            <label htmlFor="voterName">Your Display Name</label>
-            <input
-              id="voterName"
-              type="text"
-              placeholder="e.g., Suhail"
-              value={participantName}
-              onChange={(e) => setParticipantName(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="space-between">
-            <strong>Passion Points Remaining: {remaining} / {budget}</strong>
-            <span className="muted" style={{ fontSize: "0.85rem" }}>
-              Hard Veto Used: {vetoedOptionId ? "1 / 1" : "0 / 1"}
-            </span>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={handleDistributeEvenly}
-              style={{ marginLeft: 8 }}
-            >
-              Distribute Evenly
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={handleResetPoints}
-              style={{ marginLeft: 8 }}
-            >
-              Reset Points
-            </button>
-          </div>
-          <div className="budget-meter">
-            <div
-              className="budget-fill"
-              style={{ width: `${(allocatedTotal / budget) * 100}%` }}
-            />
-          </div>
-
-          {room.options.map((opt) => {
-            const pts = pointsMap[opt.optionId] || 0;
-            const isVetoed = vetoedOptionId === opt.optionId;
-
-            return (
-              <div
-                key={opt.optionId}
-                className={`option-row ${isVetoed ? "vetoed" : ""}`}
-              >
-                <div className="space-between">
-                  <strong>{opt.label}</strong>
-                  <div className="row">
-                    <span className="badge">{pts} pts</span>
-                    <button
-                      type="button"
-                      className={`btn btn-danger ${isVetoed ? "active" : ""}`}
-                      style={{ padding: "5px 10px", fontSize: "0.8rem" }}
-                      onClick={() => handleToggleVeto(opt.optionId)}
-                    >
-                      {isVetoed ? "Vetoed" : "Hard Veto"}
-                    </button>
+            <div className="budget-box">
+              <div className="space-between">
+                <div>
+                  <strong className="tabular" style={{ fontSize: "0.95rem" }}>
+                    Passion Points Remaining: {remaining} / {budget}
+                  </strong>
+                  <div className="muted" style={{ fontSize: "0.8rem" }}>
+                    Hard Veto Used: {vetoedOptionId ? "1 / 1" : "0 / 1"}
                   </div>
                 </div>
-                <input
-                  type="range"
-                  className="slider"
-                  min={0}
-                  max={budget}
-                  value={pts}
-                  disabled={isVetoed}
-                  onChange={(e) =>
-                    handlePointChange(opt.optionId, e.target.value)
-                  }
+                <div className="row" style={{ gap: 8 }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={handleDistributeEvenly}
+                  >
+                    Distribute Evenly
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={handleResetPoints}
+                  >
+                    Reset Points
+                  </button>
+                </div>
+              </div>
+              <div className="budget-meter">
+                <div
+                  className={`budget-fill ${remaining === 0 ? "complete" : ""}`}
+                  style={{ width: `${(allocatedTotal / budget) * 100}%` }}
                 />
               </div>
-            );
-          })}
+            </div>
 
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={submitting || allocatedTotal === 0}
-            style={{ marginTop: 8 }}
-          >
-            {submitting ? "Submitting..." : "Submit Private Ballot"}
-          </button>
-        </form>
+            {room.options.map((opt) => {
+              const pts = pointsMap[opt.optionId] || 0;
+              const isVetoed = vetoedOptionId === opt.optionId;
+              const pct = budget > 0 ? Math.min(100, (pts / budget) * 100) : 0;
+
+              return (
+                <div
+                  key={opt.optionId}
+                  className={`option-row ${
+                    isVetoed ? "vetoed" : pts > 0 ? "has-points" : ""
+                  }`}
+                >
+                  <div className="space-between">
+                    <strong style={{ fontSize: "1rem" }}>{opt.label}</strong>
+                    <div className="row">
+                      <span
+                        className={`points-pill ${
+                          isVetoed ? "vetoed" : pts > 0 ? "active" : ""
+                        }`}
+                      >
+                        {isVetoed ? "VETOED" : `${pts} pts`}
+                      </span>
+                      <button
+                        type="button"
+                        className={`btn btn-danger btn-sm ${
+                          isVetoed ? "active" : ""
+                        }`}
+                        onClick={() => handleToggleVeto(opt.optionId)}
+                      >
+                        {isVetoed ? "Vetoed (Undo)" : "Hard Veto"}
+                      </button>
+                    </div>
+                  </div>
+                  <input
+                    type="range"
+                    className="slider"
+                    min={0}
+                    max={budget}
+                    value={pts}
+                    disabled={isVetoed}
+                    style={{ "--pct": `${pct}%` }}
+                    onChange={(e) =>
+                      handlePointChange(opt.optionId, e.target.value)
+                    }
+                  />
+                </div>
+              );
+            })}
+
+            <div className="row" style={{ marginTop: 22 }}>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={submitting || allocatedTotal === 0}
+              >
+                {submitting ? "Submitting Ballot..." : "Submit Blind Ballot"}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
     </div>
   );

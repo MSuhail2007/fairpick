@@ -26,12 +26,36 @@ export default function ResultsView({ results, budget }) {
           <span className="badge badge-success">
             {isDeadlock ? "Least-Resented Fallback" : "Zero-Resentment Winner"}
           </span>
-          <span className="muted">{totalBallots} ballot(s) counted</span>
+          <span className="muted tabular" style={{ fontSize: "0.85rem" }}>
+            {totalBallots} ballot{totalBallots === 1 ? "" : "s"} counted
+          </span>
         </div>
-        <h1 style={{ marginTop: 12, marginBottom: 6 }}>{winner.label}</h1>
+
+        <h1 style={{ marginTop: 14, marginBottom: 6, fontSize: "1.8rem" }}>
+          {winner.label}
+        </h1>
         <p className="muted" style={{ marginBottom: 0 }}>
           {summary}
         </p>
+
+        <div className="metrics-grid">
+          <div className="metric-box">
+            <div className="metric-label">FairScore</div>
+            <div className="metric-val">{winner.fairScore}</div>
+          </div>
+          <div className="metric-box">
+            <div className="metric-label">Avg Passion</div>
+            <div className="metric-val">{winner.avgPoints} pts</div>
+          </div>
+          <div className="metric-box">
+            <div className="metric-label">Min Floor</div>
+            <div className="metric-val">{winner.minPoints} pts</div>
+          </div>
+          <div className="metric-box">
+            <div className="metric-label">Spread (StdDev)</div>
+            <div className="metric-val">{winner.stdDev}</div>
+          </div>
+        </div>
       </div>
 
       <div className="card">
@@ -56,16 +80,21 @@ export default function ResultsView({ results, budget }) {
             Math.min(100, (opt.fairScore / maxFairScore) * 100)
           );
           return (
-            <div key={opt.optionId} className="option-row">
+            <div
+              key={opt.optionId}
+              className={`option-row ${idx === 0 ? "has-points" : ""}`}
+            >
               <div className="space-between">
                 <strong>
                   #{idx + 1} {opt.label}
                 </strong>
-                <span className="badge">FairScore: {opt.fairScore}</span>
+                <span className="points-pill active">
+                  FairScore: {opt.fairScore}
+                </span>
               </div>
               <div
-                className="muted"
-                style={{ fontSize: "0.85rem", marginTop: 4 }}
+                className="muted tabular"
+                style={{ fontSize: "0.84rem", marginTop: 6 }}
               >
                 Avg: {opt.avgPoints} pts · Min Floor: {opt.minPoints} pts ·
                 Spread (StdDev): {opt.stdDev}
@@ -91,8 +120,8 @@ export default function ResultsView({ results, budget }) {
                 </span>
               </div>
               <div
-                className="muted"
-                style={{ fontSize: "0.85rem", marginTop: 4 }}
+                className="muted tabular"
+                style={{ fontSize: "0.84rem", marginTop: 6 }}
               >
                 Avg before veto: {opt.avgPoints} pts · Top-choice votes:{" "}
                 {opt.topChoiceCount}

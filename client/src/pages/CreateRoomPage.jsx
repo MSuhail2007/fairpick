@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 
+const BUDGET_PRESETS = [50, 100, 200];
+
 export default function CreateRoomPage() {
   const navigate = useNavigate();
   const [title, setTitle] = useState("");
@@ -55,10 +57,12 @@ export default function CreateRoomPage() {
 
   return (
     <div className="card">
+      <span className="eyebrow">Step 1 · Room Setup</span>
       <h1>Create a Decision Room</h1>
       <p className="muted">
-        Define the question and 2 to 10 options. Each participant gets{" "}
-        {pointBudget} passion points and 1 hard veto.
+        Define the decision prompt and 2 to 10 options. Each participant gets{" "}
+        <strong className="tabular">{pointBudget}</strong> passion points and{" "}
+        <strong>1 hard veto</strong>.
       </p>
 
       {error && <div className="alert alert-error">{error}</div>}
@@ -69,7 +73,7 @@ export default function CreateRoomPage() {
           <input
             id="title"
             type="text"
-            placeholder="e.g., Friday Night Dinner Spot"
+            placeholder="e.g., Friday Team Dinner Spot"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             required
@@ -78,10 +82,29 @@ export default function CreateRoomPage() {
         </div>
 
         <div className="field">
-          <label htmlFor="budget">Passion Point Budget per Person</label>
+          <div className="space-between" style={{ marginBottom: 7 }}>
+            <label htmlFor="budget" style={{ marginBottom: 0 }}>
+              Passion Point Budget per Person
+            </label>
+            <div className="row" style={{ gap: 6 }}>
+              {BUDGET_PRESETS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  className={`btn btn-chip tabular ${
+                    Number(pointBudget) === preset ? "active" : ""
+                  }`}
+                  onClick={() => setPointBudget(preset)}
+                >
+                  {preset} pts
+                </button>
+              ))}
+            </div>
+          </div>
           <input
             id="budget"
             type="number"
+            className="tabular"
             min={10}
             max={1000}
             value={pointBudget}
@@ -93,7 +116,10 @@ export default function CreateRoomPage() {
         <div className="field">
           <label>Options ({options.length}/10)</label>
           {options.map((opt, idx) => (
-            <div key={idx} className="row" style={{ marginBottom: 8 }}>
+            <div key={idx} className="row" style={{ marginBottom: 10 }}>
+              <span className="option-index">
+                {String(idx + 1).padStart(2, "0")}
+              </span>
               <input
                 type="text"
                 placeholder={`Option ${idx + 1}`}
@@ -103,7 +129,7 @@ export default function CreateRoomPage() {
               {options.length > 2 && (
                 <button
                   type="button"
-                  className="btn btn-secondary"
+                  className="btn btn-secondary btn-sm"
                   onClick={() => removeOption(idx)}
                 >
                   Remove
@@ -114,7 +140,7 @@ export default function CreateRoomPage() {
           {options.length < 10 && (
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn btn-secondary btn-sm"
               onClick={addOption}
               style={{ marginTop: 4 }}
             >
@@ -123,13 +149,13 @@ export default function CreateRoomPage() {
           )}
         </div>
 
-        <div className="row" style={{ marginTop: 20 }}>
+        <div className="row" style={{ marginTop: 24 }}>
           <button
             type="submit"
             className="btn btn-primary"
             disabled={submitting}
           >
-            {submitting ? "Creating..." : "Launch Room"}
+            {submitting ? "Creating Room..." : "Launch Decision Room"}
           </button>
         </div>
       </form>

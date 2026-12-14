@@ -8,10 +8,14 @@ export default function App() {
     <BrowserRouter>
       <div className="app-shell">
         <header className="topbar">
-          <Link to="/" className="brand">
-            Fair<span>Pick</span>
-          </Link>
-          <Link to="/create" className="btn btn-secondary">
+          <div className="brand-group">
+            <Link to="/" className="brand">
+              <span className="brand-mark">FP</span>
+              Fair<span>Pick</span>
+            </Link>
+            <span className="brand-tag">Zero-Resentment Consensus</span>
+          </div>
+          <Link to="/create" className="btn btn-secondary btn-sm">
             + New Room
           </Link>
         </header>

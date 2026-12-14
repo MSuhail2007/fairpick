@@ -18,14 +18,17 @@ export default function HomePage() {
 
   return (
     <div>
-      <div className="card">
-        <h1>Group decisions without resentment.</h1>
-        <p className="muted">
-          Replace broken group-chat polls. Everyone gets a fixed budget of
-          passion points plus one hard veto for dealbreakers. Votes stay hidden
-          until the host reveals the fairest compromise.
+      <div className="card hero-card">
+        <span className="eyebrow">Blind Group Decision Engine</span>
+        <h1>Group decisions without buyer’s remorse.</h1>
+        <p className="muted" style={{ maxWidth: 620 }}>
+          Replace noisy group-chat polls. Every voter allocates a fixed budget
+          of <strong>Passion Points</strong> to signal preference intensity,
+          plus <strong>1 Hard Veto</strong> to eliminate dealbreakers before
+          results are revealed.
         </p>
-        <div className="row" style={{ marginTop: 20 }}>
+
+        <div className="row" style={{ marginTop: 22 }}>
           <button
             className="btn btn-primary"
             onClick={() => navigate("/create")}
@@ -33,15 +36,49 @@ export default function HomePage() {
             Create Decision Room
           </button>
         </div>
+
+        <div className="steps-grid">
+          <div className="step-item">
+            <div className="step-num">01 · BLIND BUDGET</div>
+            <div className="step-title">Weight Your Preferences</div>
+            <div className="step-desc">
+              Split 100 passion points across options while ballots stay hidden.
+            </div>
+          </div>
+          <div className="step-item">
+            <div className="step-num">02 · DEALBREAKER SHIELD</div>
+            <div className="step-title">1 Hard Veto</div>
+            <div className="step-desc">
+              Block a non-negotiable option so a slight majority cannot force it.
+            </div>
+          </div>
+          <div className="step-item">
+            <div className="step-num">03 · FAIR REVEAL</div>
+            <div className="step-title">Variance-Penalized Score</div>
+            <div className="step-desc">
+              Rewards broad consensus and penalizes polarizing split-room picks.
+            </div>
+          </div>
+        </div>
       </div>
 
       <div className="card">
-        <h2>Join an existing room</h2>
+        <div className="space-between" style={{ marginBottom: 12 }}>
+          <div>
+            <h2 style={{ marginBottom: 4 }}>Join an existing room</h2>
+            <p className="muted" style={{ margin: 0, fontSize: "0.88rem" }}>
+              Have a 6-character room code from your host? Enter it below.
+            </p>
+          </div>
+        </div>
+
         {error && <div className="alert alert-error">{error}</div>}
+
         <form onSubmit={handleJoin} className="row">
           <input
             type="text"
-            placeholder="Enter 6-character code (e.g. K7M9P2)"
+            className="code-input"
+            placeholder="K7M9P2"
             value={roomCode}
             onChange={(e) => {
               setRoomCode(e.target.value.toUpperCase());
@@ -50,7 +87,7 @@ export default function HomePage() {
             maxLength={8}
           />
           <button type="submit" className="btn btn-secondary">
-            Join
+            Join Room
           </button>
         </form>
       </div>
